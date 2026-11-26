@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Persist the embedded Chroma store across container recreations --
+      # otherwise every restart re-embeds the whole corpus from data/*.vtt.
+      - chroma_store:/app/chroma_store
+      # Persist the cross-encoder reranker's HuggingFace Hub cache so it
+      # isn't re-downloaded (~80MB) on every container recreation.
+      - hf_cache:/root/.cache/huggingface
+
+volumes:
+  chroma_store:
+  hf_cache:

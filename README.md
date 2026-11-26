@@ -71,6 +71,24 @@ python -m src.rag_pipeline
 
 Runs one smoke-test query end to end and prints the query, answer, and retrieved chunks.
 
+## REST API
+
+[api/main.py](api/main.py) serves the pipeline over HTTP with FastAPI. The pipeline
+(embeddings + Chroma store + cross-encoder reranker) is built **once** at startup and
+reused for every request.
+
+```bash
+uvicorn api.main:app --reload
+```
+
+| Endpoint | Method | Body | Returns |
+|---|---|---|---|
+| `/health` | GET | — | `{"status": "ok"}` once the pipeline has finished loading |
+| `/query` | POST | `{"query": "..."}` | `{"query", "answer", "context"}` (full answer) |
+| `/query/stream` | POST | `{"query": "..."}` | the answer streamed token-by-token (`text/plain`) |
+
+Interactive docs (Swagger UI) are available at `/docs` once the server is running.
+
 ## Evaluations
 
 All evals use [deepeval](https://docs.confident-ai.com/) and read golden/test data from
@@ -133,8 +151,10 @@ Hand-authored and synthesizer-drafted datasets live in [golden_data/](golden_dat
 
 ```
 src/            retriever, reranker, generator, and the assembled pipeline
+api/            FastAPI app that serves the pipeline over HTTP
 eval/           one script per evaluation (component, full-pipeline, safety, operational)
 golden_data/    golden/test datasets + the synthetic-golden generator
 data/           raw .vtt lecture transcripts (the source corpus)
 chroma_store/   persisted vector store (generated, not source-controlled content)
+baselines/      regression-suite snapshots (baseline.json / candidate.json)
 ```
